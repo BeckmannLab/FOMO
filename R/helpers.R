@@ -48,7 +48,7 @@ tsmsg <- function(...) {
     n_digits <- floor(log10(n_genotype_groups)) + 1
     genotype_group_ids <- map_chr(
         genotype_group_ids,
-        function (x) {
+        function(x) {
             str_c(
                 "Genotype_Group",
                 formatC(x, width = n_digits, format = "d", flag = "0")
