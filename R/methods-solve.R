@@ -934,14 +934,16 @@ solveEnsemble <- function(
     ## solveLocalSearchOld() has no min_genotypes argument, and is kept as
     ## an unmodified reference implementation, so when we're using
     ## solveLocalSearchOld(), the min_genotypes argument is effectively
-    ## always 1. The cap itself is based on whichever of global/majority
-    ## search are actually active in use_solvers: if neither is, then we
-    ## keep the normal value of 1 since there is no other solver for local
-    ## search to defer to.
+    ## always 1. Otherwise, the solve proceeds in phases, one per active
+    ## solver, each with its own value of local_min_genotypes (largest
+    ## first): 1 for local search itself, and max_genotypes + 1 for each of
+    ## global/majority search that is active in use_solvers. Each time the
+    ## loop converges, we advance to the next phase, so local search
+    ## defers to the other solvers as long as possible.
     local_solver <- function(...) {
         stop("Local search called unexpectedly while disabled")
     }
-    local_min_genotypes <- 1
+    local_min_genotypes_phases <- 1
     use_local_old <- FALSE
     if (run_local) {
         use_local_old <- "local_old" %in% use_solvers
@@ -949,22 +951,23 @@ solveEnsemble <- function(
         if (use_local_old) {
             local_solver <- solveLocalSearchOld
         } else {
-            # Compute the appropriate min_genotypes and bake it into
-            # local_solver
-            active_max_genotypes <- c(
-                if (run_global) global_max_genotypes,
-                if (run_majority) majority_max_genotypes
+            # Compute the local_min_genotypes value for each phase.
+            # local_solver always uses the current phase's value.
+            local_min_genotypes_phases <- sort(
+                unique(c(
+                    1,
+                    if (run_global) global_max_genotypes + 1,
+                    if (run_majority) majority_max_genotypes + 1
+                )),
+                decreasing = TRUE
             )
-            if (length(active_max_genotypes) > 0) {
-                local_min_genotypes <- min(active_max_genotypes) + 1
-            } else {
-                local_min_genotypes <- 1
-            }
             local_solver <- function(...) {
                 solveLocalSearch(..., min_genotypes = local_min_genotypes)
             }
         }
     }
+    local_phase <- 1
+    local_min_genotypes <- local_min_genotypes_phases[local_phase]
 
     ## Tracks the set of samples available for solveGlobalSearch() (and,
     ## separately, solveMajoritySearch()) to analyze -- see
@@ -1166,19 +1169,36 @@ solveEnsemble <- function(
                     object@.solve_state$unsolved_relabel_data
                 )
         ) {
-            # Local search last chance phase: This pass made no further progress
-            # at all (the unsolved data is unchanged from before this iteration
-            # ran), so further iterations would loop forever without converging
-            # any further. The first time this happens, we reduce
-            # local_min_genotypes to 1 and keep looping to give local search a
-            # final chance to get the other algorithms unstuck If
-            # local_min_genotypes is already 1, we have truly converged.
+            # Phase advance: This pass made no further progress at all (the
+            # unsolved data is unchanged from before this iteration ran), so
+            # further iterations would loop forever without converging any
+            # further. If local_min_genotypes is still above 1, we advance to
+            # the next phase (lowering local_min_genotypes) and keep looping to
+            # let local search get the other algorithms unstuck. The final
+            # phase (local_min_genotypes = 1) is local search's last chance;
+            # once that converges, we have truly converged.
             if (!use_local_old && local_min_genotypes > 1) {
-                # Activate local search last chance phase
-                tsmsg(
-                    "Local search last-chance phase: setting local_min_genotypes to 1."
-                )
-                local_min_genotypes <- 1
+                local_phase <- local_phase + 1
+                if (local_phase <= length(local_min_genotypes_phases)) {
+                    local_min_genotypes <- local_min_genotypes_phases[
+                        local_phase
+                    ]
+                } else {
+                    # Safety net: no phases left, so force the last chance
+                    # phase to guarantee termination.
+                    local_min_genotypes <- 1
+                }
+                if (local_min_genotypes > 1) {
+                    tsmsg(
+                        "Advancing to next local search phase: setting local_min_genotypes to ",
+                        local_min_genotypes,
+                        "."
+                    )
+                } else {
+                    tsmsg(
+                        "Local search last-chance phase: setting local_min_genotypes to 1."
+                    )
+                }
             } else {
                 # Local search last chance phase is already done, so terminate
                 # the loop.
