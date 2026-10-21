@@ -343,8 +343,7 @@ test_that("solveEnsemble() terminates promptly on a densely cross-connected comp
     result <- tryCatch(
         callr::r(
             function(object) {
-                library(fomo)
-                solved <- suppressMessages(solveEnsemble(
+                solved <- suppressMessages(fomo::solveEnsemble(
                     object,
                     use_solvers = "majority",
                     time_limit = 30
