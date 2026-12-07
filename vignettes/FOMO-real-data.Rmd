@@ -26,7 +26,7 @@ In this vignette, we demonstrate how to use FOMO to detect and correct sample mi
 
 # Example data
 
-FOMO includes two tables containing the inputs for this analysis. The first, `fomo_example_sample_table`, contains metadata for 18 samples labeled as coming from six subjects. The samples include array genotyping (Geno), RNA sequencing (RNA), and whole-genome sequencing (WGS) data.
+The FOMO package provides the two tables that serve as the starting points for this analysis. The first, `fomo_example_sample_table`, contains metadata for 18 samples labeled as coming from six subjects. The samples include array genotyping (Geno), RNA sequencing (RNA), and whole-genome sequencing (WGS) data.
 
 ```{r}
 head(fomo_example_sample_table)
@@ -35,7 +35,7 @@ with(fomo_example_sample_table, table(Subject_ID, Sample_Type))
 
 The `Sample_ID` and `Subject_ID` columns contain the original sample and individual labels, respectively. `Sample_Type` indicates the assay modality, and `Ghost` indicates whether a sample lacks reliable genotype information. The `Genotyped_Sex` and `Labeled_Sex` columns contain the genetically inferred and reported sex of each sample, respectively.
 
-The second table, `fomo_example_crosscheck_table`, contains the pairwise log-odds (LOD) scores from Picard CrosscheckFingerprints. There is one row for each unordered pair of samples, with the sample IDs given by `sampleA` and `sampleB`.
+The second table, `fomo_example_crosscheck_table`, contains the pairwise log-odds (LOD) scores from Picard CrosscheckFingerprints. There is one row for each pair of samples, with the sample IDs given by `sampleA` and `sampleB`.
 
 ```{r}
 head(fomo_example_crosscheck_table)
@@ -63,13 +63,13 @@ n_mislabels_estimated <- with(fomo_example_sample_table,
 n_mislabels_estimated
 ```
 
-We estimate that approximately 12 samples are mislabeled. We will compare this estimate with the number of samples relabeled by FOMO below. The sex information is used for this comparison, not as an input to the mislabel solver.
+We estimate that approximately 13 samples are mislabeled. We will compare this estimate with the number of samples relabeled by FOMO below. The sex information is used for this comparison, not as an input to the mislabel solver.
 
 # Creating a MislabelSolver object
 
 ## Preparing the sample metadata
 
-The sample metadata required by the MislabelSolver consists of the `Sample_ID` and `Subject_ID` columns of the example sample table. We will provide the genotype information separately as a genotype matrix.
+The first input to the MislabelSolver is a table containing the `Sample_ID` and `Subject_ID` columns of the sample table. There is no genotype information in this table since we will provide the genotype information separately as a genotype matrix.
 
 ```{r}
 sample_metadata_input <- fomo_example_sample_table[, c("Sample_ID", "Subject_ID")]
@@ -85,7 +85,9 @@ The genotype matrix is a square, symmetric boolean matrix with row and column na
 sample_ids <- fomo_example_sample_table$Sample_ID
 crosscheck <- fomo_example_crosscheck_table
 
-# Each unordered pair of samples is represented exactly once in these data
+# Each pair is only present in one row of the data, but we must fill in both of
+# the matrix entries corresponding to this pair, one in the upper triangle and
+# one in the lower triangle.
 pair_indices <- cbind(match(crosscheck$sampleA, sample_ids),
     match(crosscheck$sampleB, sample_ids))
 stopifnot(!anyNA(pair_indices), !anyNA(crosscheck$LOD_SCORE))
@@ -104,7 +106,7 @@ genotype_matrix_input[pair_indices[, 2:1]] <- genotype_matches
 
 ## Specifying label domains
 
-We assume that sample swaps can occur between samples of the same assay modality, but not between samples of different modalities. We can therefore use `Sample_Type` to define the label domains for the solver.
+We assume that sample swaps can occur between samples of the same assay modality, but not between samples of different modalities. For example, an RNA-seq sample cannot be swapped with a WGS sample. We can therefore use `Sample_Type` to define the label domains for the solver.
 
 ```{r}
 label_domains_input <- fomo_example_sample_table[, c("Sample_ID", "Sample_Type")]
@@ -182,7 +184,7 @@ c(Observed_Sex_Mismatches = n_sex_mismatches,
     Proposed_Relabels = n_mislabels_solved)
 ```
 
-In this example, every mislabeled happens to be swapped with a sample from an individual of a different sex by random chance. Hence, the observed number of sex mismatches exactly matches the true number of mislabels. In larger data sets, this is unlikely to be the case, and the actual number of mislabels is likely to be closer to the estimate.
+In this example, every mislabeled sample happens to be swapped with a sample from an individual of a different sex by random chance. Hence, the observed number of sex mismatches exactly matches the true number of mislabels. In larger data sets, this is unlikely to be the case, and the actual number of mislabels is likely to be closer to the estimate.
 
 ## Evaluating sex concordance after relabeling
 
