@@ -8,7 +8,7 @@
 #' @format A tibble with 24 rows and 6 columns:
 #' \describe{
 #'   \item{Sample_ID}{Character. Unique original sample identifier.}
-#'   \item{Subject_ID}{Character. Original subject identifier associated with
+#'   \item{Subject_ID}{Character. Original individual identifier associated with
 #'     the sample.}
 #'   \item{Sample_Type}{Character. Assay modality: "Geno" (array genotyping),
 #'     "RNA" (RNA sequencing), or "WGS" (whole-genome sequencing).}
@@ -19,9 +19,12 @@
 #'   \item{Labeled_Sex}{Character. Reported sex associated with the original
 #'     sample label ("Female", "Male", or NA if unavailable).}
 #' }
+#' @details All individuals with data included were actively enrolled at the
+#'   time of data release. Sample and individual identifiers have been converted
+#'   to use the same public IDs as previous data releases.
 #' @source Mount Sinai COVID-19 Biobank (MSC19B).
 #' @seealso [fomo_example_crosscheck_table], [estimate_n_mislabels()],
-#'   [MislabelSolver()]
+#'   [MislabelSolver()], [solveEnsemble()]
 "fomo_example_sample_table"
 
 #' Example pairwise genotype concordance scores from the Mount Sinai COVID-19 Biobank
@@ -43,5 +46,5 @@
 #'   `LOD_SCORE` strictly greater than 14.6 are classified as genotype matches.
 #' @source Picard CrosscheckFingerprints results for a subset of the Mount Sinai
 #'   COVID-19 Biobank (MSC19B).
-#' @seealso [fomo_example_sample_table], [MislabelSolver()]
+#' @seealso [fomo_example_sample_table], [MislabelSolver()], [solveEnsemble()]
 "fomo_example_crosscheck_table"
