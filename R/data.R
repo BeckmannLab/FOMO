@@ -5,7 +5,7 @@
 #' sequencing data. The sample and subject labels are the original labels and
 #' may be incorrect.
 #'
-#' @format A tibble with 24 rows and 6 columns:
+#' @format A tibble with 18 rows and 6 columns:
 #' \describe{
 #'   \item{Sample_ID}{Character. Unique original sample identifier.}
 #'   \item{Subject_ID}{Character. Original individual identifier associated with
@@ -33,7 +33,7 @@
 #' for the samples in [fomo_example_sample_table]. The table contains one row
 #' for each unordered pair of distinct samples.
 #'
-#' @format A tibble with 276 rows and 3 columns:
+#' @format A tibble with 153 rows and 3 columns:
 #' \describe{
 #'   \item{sampleA}{Character. Identifier of the first sample in the pair.}
 #'   \item{sampleB}{Character. Identifier of the second sample in the pair.}
