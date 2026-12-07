@@ -4,7 +4,7 @@ author: "Charles Deng"
 package: fomo
 output: BiocStyle::html_document
 vignette: >
-  %\VignetteIndexEntry{FOMOIntro"}
+  %\VignetteIndexEntry{Introduction to FOMO"}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
