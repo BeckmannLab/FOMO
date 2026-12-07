@@ -209,9 +209,15 @@ plotCorrections(mislabel_solver_solved)
 
 ### Outputting relabels
 
-Finally, a summary of corrections can be outputted as an Excel spreadsheet
+Finally, a summary of corrections can be generated.
 
 ```{r}
 summary_list <- collateOutput(mislabel_solver_solved)
 summary_list$Sample
+```
+
+We can also write this same output to a multi-sheet Excel file.
+
+```{r, eval = FALSE}
+writeOutput(summary_list, "example_summary.xlsx")
 ```

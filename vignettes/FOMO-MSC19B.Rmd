@@ -29,7 +29,7 @@ come from a subset of the Mount Sinai COVID-19 Biobank (MSC19B).
 # Example data
 
 FOMO includes two tables containing the inputs for this analysis. The first,
-`fomo_example_sample_table`, contains metadata for 24 samples labeled as coming
+`fomo_example_sample_table`, contains metadata for 18 samples labeled as coming
 from six subjects. The samples include array genotyping (Geno), RNA sequencing
 (RNA), and whole-genome sequencing (WGS) data.
 
@@ -185,15 +185,14 @@ label groups into agreement with the genotype groups.
 
 ```{r}
 mislabel_solver_solved <- solveEnsemble(mislabel_solver)
-## Include fully concordant cliques in the plot
-plot(mislabel_solver_solved, unsolved = FALSE)
 ```
 
 ### Plotting corrections
 
 The proposed corrections can be visualized as a directed graph, where an edge
 from sample X to sample Y indicates that the sample currently labeled X should
-be relabeled Y.
+be relabeled Y. In this case there are only swaps, so the graph doesn't look 
+very exciting.
 
 ```{r}
 plotCorrections(mislabel_solver_solved)
@@ -216,8 +215,8 @@ we can subset the sample-level table using the `Mislabeled` column.
 
 ```{r}
 relabeled_samples <- subset(summary_list$Sample, Mislabeled)
-relabeled_samples[, c("Init_Sample_ID", "Proposed_Final_Sample_ID",
-    "Init_Subject_ID", "Proposed_Final_Subject_ID", "Selected_For_Review")]
+relabeled_samples[, c("Initial_Sample_ID", "Proposed_Final_Sample_ID",
+    "Initial_Subject_ID", "Proposed_Final_Subject_ID", "Selected_For_Review")]
 ```
 
 # Evaluating the proposed corrections
@@ -234,11 +233,11 @@ c(Observed_Sex_Mismatches = n_sex_mismatches,
     Proposed_Relabels = n_mislabels_solved)
 ```
 
-For this example, FOMO is expected to propose relabeling 10 samples, compared
-with six observed sex mismatches and an estimated 12.18 mislabeled samples.
-The sex-based estimate is a statistical estimate rather than an exact count,
-and the actual mislabeling events need not be random with respect to sex.
-Agreement between the two counts is therefore not expected to be exact.
+In this example, every mislabeled happens to be swapped with a sample from an
+individual of a different sex by random chance. Hence, the observed number of
+sex mismatches exactly matches the true number of mislabels. In larger data
+sets, this is unlikely to be the case, and the actual number of mislabels is 
+likely to be closer to the estimate.
 
 ### Evaluating sex concordance after relabeling
 
@@ -251,9 +250,9 @@ is not present in the original metadata cannot be evaluated this way.
 sample_table <- fomo_example_sample_table
 sample_summary <- summary_list$Sample
 inferred_sex <- sample_table$Genotyped_Sex[
-    match(sample_summary$Init_Sample_ID, sample_table$Sample_ID)]
+    match(sample_summary$Initial_Sample_ID, sample_table$Sample_ID)]
 initial_sex <- sample_table$Labeled_Sex[
-    match(sample_summary$Init_Sample_ID, sample_table$Sample_ID)]
+    match(sample_summary$Initial_Sample_ID, sample_table$Sample_ID)]
 final_sex <- sample_table$Labeled_Sex[
     match(sample_summary$Proposed_Final_Sample_ID, sample_table$Sample_ID)]
 
